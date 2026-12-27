@@ -2,12 +2,16 @@
 import sys
 from pathlib import Path
 
+from frozen import FROZEN
+
 APP_NAME = "EdgeNotes"
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def _command() -> str:
     exe = Path(sys.executable)
+    if FROZEN:
+        return f'"{exe}"'
     if sys.platform == "win32":
         pyw = exe.with_name("pythonw.exe")  # konsol penceresi açmadan çalışır
         if pyw.exists():

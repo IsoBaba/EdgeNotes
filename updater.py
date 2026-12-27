@@ -7,11 +7,16 @@ Akış (git gerektirmez, hesap gerektirmez):
    güncelle" ile) apply_pending() eskisini yedekleyip yenisini yerleştirir.
 4. Yeni sürüm iki açılışta da ayakta kalamazsa yedek geri konur ve o sürüm atlanır.
 
+Kurulum dosyasıyla kurulmuşsa (frozen) kaynak zip'i yerine sürümdeki EdgeNotes-Setup.exe indirilir,
+SHA-256 özeti denetlenir ve bir sonraki açılışta sessizce çalıştırılır; iki kez başarısız olursa o
+sürüm atlanır.
+
 Program bir git klasöründen çalışıyorsa (geliştirme) dosyalara hiç dokunulmaz; yalnızca yeni bir
 commit oluştuğunda yeniden başlatma önerilir.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -28,12 +33,15 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, Signal
 
 import config
+import frozen
 from i18n import tr
 from version import REPO, __version__
 
 APP_DIR = Path(__file__).resolve().parent
 STARTUP_DELAY_MS = 3 * 60 * 1000  # açılıştan 3 dk sonra: ağ bağlantısı oturmuş olur
 MAX_ZIP = 50_000_000
+MAX_SETUP = 200_000_000
+SETUP_NAME = "EdgeNotes-Setup.exe"
 
 
 def _work() -> Path:
@@ -88,10 +96,26 @@ def _get(url: str, limit: int) -> bytes:
     return data
 
 
+def _setup_asset(release: dict) -> tuple[str, str] | None:
+    """Sürümdeki kurulum dosyası: (adres, sha256). Dosya veya özeti yoksa None."""
+    for a in release.get("assets", []):
+        algo, _, digest = (a.get("digest") or "").partition(":")
+        if a.get("name") == SETUP_NAME and algo == "sha256" and re.fullmatch(r"[0-9a-f]{64}", digest):
+            return a["browser_download_url"], digest
+    return None
+
+
+def _release() -> dict:
+    return json.loads(_get(f"https://api.github.com/repos/{REPO}/releases/latest", 5_000_000))
+
+
 def latest_release() -> str:
-    """Son sürümün etiketi; henüz sürüm yoksa ""."""
+    """Kurulabilecek son sürümün etiketi; henüz yoksa ""."""
     try:
-        tag = json.loads(_get(f"https://api.github.com/repos/{REPO}/releases/latest", 5_000_000))["tag_name"]
+        rel = _release()
+        tag = rel["tag_name"]
+        if frozen.FROZEN and _setup_asset(rel) is None:
+            return ""  # sürüm yayımlandı ama kurulum dosyası henüz yüklenmedi
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return ""
@@ -120,8 +144,60 @@ def requirements_ok(req_file: Path) -> bool:
     return True
 
 
+def _stage_setup(tag: str) -> str:
+    rel = _release()
+    asset = _setup_asset(rel)
+    if rel.get("tag_name") != tag or asset is None:
+        raise ValueError("sürüm bu sırada değişti")
+    data = _get(asset[0], MAX_SETUP)
+    if hashlib.sha256(data).hexdigest() != asset[1]:
+        raise ValueError("indirilen dosya bozuk (SHA-256 uyuşmuyor)")
+    staged = _work() / "staged"
+    shutil.rmtree(staged, ignore_errors=True)
+    staged.mkdir(parents=True)
+    (staged / SETUP_NAME).write_bytes(data)
+    st = _state()
+    st["staged"] = tag
+    _save_state(st)
+    return "ready"
+
+
+def _apply_setup() -> bool:
+    """Kurulum dosyasını sessizce başlat. True: program hemen kapanmalı."""
+    st = _state()
+    current = parse_version(__version__) or ()
+    trial = st.get("trial")
+    if trial and (parse_version(trial) or ()) <= current:  # önceki kurulum başarılı oldu
+        st.pop("trial")
+        st.pop("attempts", None)
+        _save_state(st)
+    tag = st.pop("staged", None)
+    if not tag:
+        return False
+    setup = _work() / "staged" / SETUP_NAME
+    if (parse_version(tag) or ()) <= current or not setup.exists():
+        _save_state(st)
+        shutil.rmtree(setup.parent, ignore_errors=True)
+        return False
+    st["attempts"] = st.get("attempts", 0) + 1 if st.get("trial") == tag else 1
+    st["trial"] = tag
+    if st["attempts"] >= 2:
+        st["skip"] = tag  # bu deneme de olmazsa bir daha indirilmesin
+    _save_state(st)
+    try:
+        frozen.spawn([str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH=1",
+                      f"/DIR={frozen.EXE.parent}"], setup.parent)
+    except OSError as e:
+        print(f"[güncelleme] kurulum başlatılamadı: {e}", flush=True)
+        return False
+    print(f"[güncelleme] {tag} kuruluyor", flush=True)
+    return True
+
+
 def stage(tag: str) -> str:
     """Sürümü indir, dene, kurulmaya hazırla. Dönen: "ready" / "failed" / "manual"."""
+    if frozen.FROZEN:
+        return _stage_setup(tag)
     work = _work()
     tmp = work / "tmp"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -178,6 +254,8 @@ def _restore() -> bool:
 
 def apply_pending() -> bool:
     """Açılışta çağrılır. Dosyalar değiştiyse True döner: program yeniden başlatılmalı."""
+    if frozen.FROZEN:
+        return _apply_setup()
     if is_dev():
         return False
     st = _state()
@@ -221,6 +299,8 @@ def apply_pending() -> bool:
 
 def confirm_ok() -> None:
     """Program sorunsuz açıldı: güncellemeyi kalıcı say."""
+    if frozen.FROZEN:  # başarı, sürüm numarasından anlaşılır (_apply_setup)
+        return
     st = _state()
     if st.pop("trial", None):
         st.pop("attempts", None)

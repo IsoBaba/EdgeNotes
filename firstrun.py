@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QHBox
                                QMessageBox, QPushButton, QVBoxLayout)
 
 import i18n
+from frozen import FROZEN
 from i18n import tr
 
 
@@ -76,7 +77,7 @@ class FirstRunDialog(QDialog):
         root.addWidget(self.lbl_tip)
         self.cb_shortcut = QCheckBox()
         self.cb_shortcut.setChecked(True)
-        self.cb_shortcut.setVisible(sys.platform == "win32" and not problem)
+        self.cb_shortcut.setVisible(sys.platform == "win32" and not FROZEN and not problem)
         root.addWidget(self.cb_shortcut)
         self.lbl_later = QLabel()
         self.lbl_later.setStyleSheet("color:gray;")

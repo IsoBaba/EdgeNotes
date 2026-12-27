@@ -4,29 +4,36 @@
 
 [English](README.md) · **Türkçe**
 
-Ekranın kenarında duran renkli yapışkan notlar. Fareyi kenara götürünce notların kayarak açılır. Arayüz Türkçe ve İngilizce kullanılabilir.
+Notların ekranın kenarında durur, fareyi götürünce açılır. Kendi bulut klasörün veya NAS'ın üzerinden tüm bilgisayarlarında aynı notları görürsün. Ücretsiz, açık kaynak, hesap gerektirmez. Arayüz Türkçe ve İngilizce kullanılabilir.
+
+![EdgeNotes tanıtımı](docs/demo-tr.gif)
 
 ![EdgeNotes](docs/screenshot-tr.png)
 
 ## Özellikler
 
+- Kullandığın bulut klasörü veya NAS üzerinden tüm bilgisayarlarında aynı notlar
 - Notlar sağ veya sol kenarda ince sekmeler olarak durur, üzerine gelince açılır
 - Başlık, sekiz renk, kalın / italik / altı çizili / üstü çizili, yazı tipi ve boyutu
 - Hatırlatma
 - Sekmeleri yukarı veya aşağı sürükleyerek sıralama
 - `Ctrl+Alt+N` ile her yerden yeni not
-- Kullandığın herhangi bir bulut klasörüyle bilgisayarlar arasında senkron
 - Otomatik güncelleme (kapatılabilir)
 - Hesap gerekmez, kullanım verisi toplanmaz. Notlar, seçtiğin klasörde düz JSON dosyalarıdır
 
 ## Kurulum (Windows 10 / 11)
 
-1. [Python 3.10 veya daha yenisini](https://www.python.org/downloads/) kur.
-2. [Son sürümden](https://github.com/IsoBaba/EdgeNotes/releases/latest) **Source code (zip)** dosyasını indir ve kalıcı, yazılabilir bir klasöre çıkar, örneğin `C:\EdgeNotes`. `Program Files` kullanma, güncellemeler oraya yazılamaz.
-3. `install.bat` dosyasına çift tıkla. Gereken tek paketi (PySide6) kurar ve EdgeNotes'u başlatır.
-4. İlk açılışta dili, notlarının klasörünü ve masaüstü kısayolu isteyip istemediğini seç.
+1. [Son sürümden](https://github.com/IsoBaba/EdgeNotes/releases/latest) **EdgeNotes-Setup.exe** dosyasını indirip çalıştır. Python veya yönetici izni gerekmez.
+2. İlk açılışta dili ve notlarının klasörünü seç.
 
-Linux'ta kısmen çalışır: `pip install -r requirements.txt`, ardından `python main.py`. Cam efekti, genel kısayol ve pencere arkasında gizlenme yalnızca Windows'ta vardır.
+Kurulum dosyası dijital imzalı olmadığı için Windows "Bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiysen **Ek bilgi → Yine de çalıştır**'a tıkla. Kontrol etmek istersen dosyanın SHA-256 özeti sürüm sayfasında yazar.
+
+<details><summary>Kaynak koddan çalıştırmak (Python 3.10+, kısmi Linux desteği)</summary>
+
+[Son sürümden](https://github.com/IsoBaba/EdgeNotes/releases/latest) **Source code (zip)** dosyasını indir ve kalıcı, yazılabilir bir klasöre çıkar, örneğin `C:\EdgeNotes`. Windows'ta `install.bat` dosyasına çift tıkla. Linux'ta `pip install -r requirements.txt`, ardından `python main.py`; cam efekti, genel kısayol ve pencere arkasında gizlenme yalnızca Windows'ta vardır.
+
+Kurulum dosyasını kendin üretmek için: [installer/build.py](installer/build.py).
+</details>
 
 ## Kullanım kılavuzu
 
@@ -55,14 +62,14 @@ Silinen notlar önce silindi olarak işaretlenir ki diğer bilgisayarlar da gör
 
 ### Güncelleme
 
-EdgeNotes açıldıktan yaklaşık üç dakika sonra GitHub'da yeni [sürüm](https://github.com/IsoBaba/EdgeNotes/releases) olup olmadığına bakar. Yeni sürüm arka planda indirilip denenir, bir sonraki açılışta kurulur. Hemen kurmak için tepsi menüsünden **Yeniden başlat ve güncelle**'yi seç. Yeni sürüm açılamazsa önceki sürüme dönülür. Ayarlar'dan kapatabilirsin.
+EdgeNotes açıldıktan yaklaşık üç dakika sonra GitHub'da yeni [sürüm](https://github.com/IsoBaba/EdgeNotes/releases) olup olmadığına bakar. Yeni sürüm arka planda indirilir, bir sonraki açılışta kurulur. Hemen kurmak için tepsi menüsünden **Yeniden başlat ve güncelle**'yi seç. Ayarlar'dan kapatabilirsin.
 
 ### Sorun giderme
 
 **Ayarlar → Günlük dosyasını aç**. Ayarlar ve günlük `%APPDATA%\EdgeNotes` klasöründedir.
 
-Kaldırmak için **Windows ile başlat**'ı kapat, tepsi menüsünden çık; ardından program klasörünü, kısayolu ve `%APPDATA%\EdgeNotes` klasörünü sil. Notlar klasörüne dokunulmaz.
+EdgeNotes'u Windows'ta **Ayarlar → Uygulamalar** bölümünden kaldırabilirsin. Notlar klasörüne dokunulmaz; ayarlar, sen silene kadar `%APPDATA%\EdgeNotes` klasöründe kalır.
 
 ## Lisans
 
-[MIT](LICENSE)
+[MIT](LICENSE). Kurulum dosyası ayrıca Qt/PySide6 (LGPL v3) ve Python içerir: [THIRD-PARTY.txt](installer/THIRD-PARTY.txt).

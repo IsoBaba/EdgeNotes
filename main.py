@@ -1,6 +1,5 @@
 """EdgeNotes - ekran kenarında duran, Synology Drive ile senkronize edilebilen notlar."""
 import os
-import subprocess
 import sys
 import time
 import traceback
@@ -16,6 +15,7 @@ import autostart
 import config
 import desktop
 import firstrun
+import frozen
 import fullscreen
 import hotkey
 import i18n
@@ -66,7 +66,10 @@ def setup_logging() -> None:
 def start_again() -> None:
     """Programın yeni bir kopyasını başlat (kilit bırakıldıktan sonra çağrılmalı)."""
     main_py = Path(__file__).resolve()
-    subprocess.Popen([sys.executable, str(main_py)], cwd=main_py.parent, close_fds=True)
+    if frozen.FROZEN:
+        frozen.spawn([str(frozen.EXE)], frozen.EXE.parent)
+    else:
+        frozen.spawn([sys.executable, str(main_py)], main_py.parent)
 
 
 def selftest() -> int:
@@ -127,7 +130,8 @@ def main() -> int:
 
     if updater.apply_pending():  # indirilmiş sürüm yerleştirildi: yeni dosyalarla baştan başla
         lock.unlock()
-        start_again()
+        if not frozen.FROZEN:  # kurulum programı bitince EdgeNotes'u kendisi açar
+            start_again()
         return 0
 
     icon = make_icon()
@@ -142,7 +146,8 @@ def main() -> int:
     windows: dict[str, NoteWindow] = {}
     state = {"fs": False, "desktop": False, "restart": False}
 
-    if autostart.is_enabled():  # yol değiştiyse kaydı tazele
+    # yol değiştiyse kaydı tazele (denemelerde gerçek kayda dokunma)
+    if autostart.is_enabled() and not os.environ.get("EDGENOTES_CONFIG_DIR"):
         autostart.set_enabled(True)
 
     def open_note(nid: str, popup: bool = False):
@@ -168,6 +173,7 @@ def main() -> int:
             w.save_now()
 
     app.aboutToQuit.connect(save_all)
+    quit_listener = frozen.QuitListener(app.quit)  # noqa: F841 (nesne yaşamalı)
 
     def new_note():
         open_note(store.new_note().id)
