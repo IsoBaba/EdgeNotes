@@ -19,6 +19,7 @@ import frozen
 import fullscreen
 import hotkey
 import i18n
+import identity
 import shortcut
 import updater
 from i18n import tr
@@ -117,6 +118,7 @@ def ask_folder(cfg: dict) -> bool:
 def main() -> int:
     setup_logging()
     log(f"başlatılıyor: pid={os.getpid()} python={sys.executable} argv={sys.argv}")
+    identity.set_identity()
     app = QApplication(sys.argv)
     app.setApplicationName("EdgeNotes")
     app.setQuitOnLastWindowClosed(False)
